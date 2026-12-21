@@ -409,7 +409,7 @@ EXTRA_PACKAGES="$(paste -sd: "$WORK/packages.txt")"
     --extra-packages "$EXTRA_PACKAGES" \
     --auto-add-overlay --non-final-ids \
     --min-sdk-version 26 --target-sdk-version 34 \
-    --version-code 1 --version-name "0.1.0-test" \
+    --version-code 2 --version-name "0.1.1-test" \
     "$WORK"/flat/*.zip
 
 # R.java for app + library packages.
@@ -460,12 +460,24 @@ for fn in sorted(os.listdir(app_jni)):
         libs.append(os.path.join(app_jni, fn))
 with open(os.path.join(work, "jni-libs.txt")) as f:
     libs += [l.strip() for l in f if l.strip()]
+dex_files = sorted(
+    f for f in os.listdir(os.path.join(work, "dex"))
+    if f.startswith("classes") and f.endswith(".dex")
+)
+if not dex_files:
+    raise SystemExit("D8 produced no dex files")
+# D8 splits into classes.dex, classes2.dex, ... past the 64K method
+# limit. EVERY dex must be packaged: the first build shipped only
+# classes.dex while MainActivity/EngineClient/JNA lived in
+# classes2.dex, so the app died with ClassNotFoundException on launch.
+print("packed dex:", dex_files, file=sys.stderr)
 with zipfile.ZipFile(os.path.join(work, "unsigned.apk"), "a") as z:
-    z.write(os.path.join(work, "dex", "classes.dex"), "classes.dex",
-            compress_type=zipfile.ZIP_DEFLATED)
+    for dex in dex_files:
+        z.write(os.path.join(work, "dex", dex), dex,
+                compress_type=zipfile.ZIP_DEFLATED)
     for lib in libs:
-        # Stored uncompressed so zipalign -p can page-align them
-        # (useLegacyPackaging = false in build.gradle.kts).
+        # Stored uncompressed + page-aligned; manifest sets
+        # extractNativeLibs=true so JNA can dlopen them by name.
         z.write(lib, f"lib/arm64-v8a/{os.path.basename(lib)}",
                 compress_type=zipfile.ZIP_STORED)
 print("packed libs:", [os.path.basename(l) for l in libs], file=sys.stderr)
@@ -485,6 +497,20 @@ fi
     --key-pass pass:android --ks-key-alias androiddebugkey \
     --out "$OUT" "$WORK/aligned.apk"
 "$BT/apksigner" verify --verbose "$OUT"
+"$BT/zipalign" -c -P 16 4 "$OUT"
+python3 - "$OUT" <<'PYEOF'
+import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+dex = [n for n in z.namelist() if n.startswith("classes") and n.endswith(".dex")]
+blob = b"".join(z.read(n) for n in dex)
+for cls in (b"Ldev/hongtrantiende/novelamd/MainActivity;",
+            b"Ldev/hongtrantiende/novelamd/EngineClient;",
+            b"Lcom/sun/jna/"):
+    if cls not in blob:
+        raise SystemExit(f"APK self-check FAILED: {cls.decode()} not in {dex}")
+libs = [n for n in z.namelist() if n.endswith(".so")]
+print(f"APK self-check OK: dex={dex} libs={libs}", file=sys.stderr)
+PYEOF
 "$BT/aapt2" dump badging "$OUT" > "$WORK/badging.txt"
 head -n 5 "$WORK/badging.txt"
 ls -lh "$OUT"

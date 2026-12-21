@@ -10,8 +10,8 @@ android {
         applicationId = "dev.hongtrantiende.novelamd"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0-test"
+        versionCode = 2
+        versionName = "0.1.1-test"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes {
@@ -23,7 +23,9 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
-    packaging { jniLibs { useLegacyPackaging = false } }
+    // UniFFI/JNA dlopens libnovela_android.so by name, so native libs
+    // must be extracted at install (extractNativeLibs=true in manifest).
+    packaging { jniLibs { useLegacyPackaging = true } }
 }
 dependencies {
     implementation("net.java.dev.jna:jna:5.14.0@aar")

@@ -119,7 +119,7 @@ class WebService(private val context: Context) {
                 }
                 result.put("source", code)
                 respond(s, 200, result)
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 respond(s, 500, error(e.message ?: e.javaClass.simpleName, started))
             }
         }

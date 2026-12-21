@@ -43,9 +43,21 @@ private fun AppScreen(webService: WebService) {
     val scope = rememberCoroutineScope()
     var source by remember { mutableStateOf("VN") }
     var keyInput by remember { mutableStateOf("") }
-    var hasKey by remember { mutableStateOf(SecureStore.loadNvs1Key(context).isNotBlank()) }
+    var hasKey by remember { mutableStateOf(false) }
     var keyword by remember { mutableStateOf("tiên hiệp") }
-    var status by remember { mutableStateOf(EngineClient.info()) }
+    var status by remember { mutableStateOf("Đang khởi tạo…") }
+    LaunchedEffect(Unit) {
+        // Native load + Keystore read happen off the composition path;
+        // failures are shown in-app instead of crashing on launch.
+        val info = withContext(Dispatchers.IO) {
+            runCatching { EngineClient.info() }
+                .getOrElse { "Native engine lỗi: ${it.message ?: it.javaClass.simpleName}" }
+        }
+        hasKey = withContext(Dispatchers.IO) {
+            runCatching { SecureStore.loadNvs1Key(context).isNotBlank() }.getOrDefault(false)
+        }
+        status = info
+    }
     var profile by remember { mutableStateOf("") }
     var books by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var selectedBook by remember { mutableStateOf<JSONObject?>(null) }
@@ -94,7 +106,9 @@ private fun AppScreen(webService: WebService) {
                 Spacer(Modifier.height(8.dp))
                 Button(onClick = {
                     if (keyInput.trim().length == 64) {
-                        SecureStore.saveNvs1Key(context, keyInput); keyInput = ""; hasKey = true; status = "Đã lưu key bằng Android Keystore"
+                        runCatching { SecureStore.saveNvs1Key(context, keyInput) }
+                            .onSuccess { keyInput = ""; hasKey = true; status = "Đã lưu key bằng Android Keystore" }
+                            .onFailure { status = "Lưu key lỗi: ${it.message ?: it.javaClass.simpleName}" }
                     } else status = "Key phải là 64 ký tự hex"
                 }, enabled = keyInput.isNotBlank()) { Text("Lưu key") }
             }
@@ -120,8 +134,10 @@ private fun AppScreen(webService: WebService) {
                         Text("Web Service :1122", style = MaterialTheme.typography.titleMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = {
-                                if (webOn) { webService.stop(); webOn = false; webToken = "" }
-                                else { webToken = webService.start(); webOn = true }
+                                runCatching {
+                                    if (webOn) { webService.stop(); webOn = false; webToken = "" }
+                                    else { webToken = webService.start(); webOn = true }
+                                }.onFailure { status = "Web Service lỗi: ${it.message ?: it.javaClass.simpleName}" }
                             }) { Text(if (webOn) "Tắt" else "Bật") }
                         }
                         if (webOn) {
