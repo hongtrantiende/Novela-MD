@@ -1473,8 +1473,9 @@ fn apply_json_bracket(current: Vec<Value>, inner: &str) -> Vec<Value> {
         }
         return out;
     }
-    if (inner.starts_with('\'') && inner.ends_with('\''))
-        || (inner.starts_with('"') && inner.ends_with('"'))
+    if inner.len() >= 2
+        && ((inner.starts_with('\'') && inner.ends_with('\''))
+            || (inner.starts_with('"') && inner.ends_with('"')))
     {
         let key = &inner[1..inner.len() - 1];
         return current.iter().filter_map(|v| v.get(key).cloned()).collect();

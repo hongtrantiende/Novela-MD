@@ -546,7 +546,18 @@
 globalThis.__makeResponse = function (data) {
   var r = Object.assign({}, data);
   r._body = data.body; r._url = data.url; r._headers = data.headers || {}; r._cookies = data.cookies || {};
-  return response(r);
+  r.body = function () { return this._body; };
+  r.statusCode = function () { return this.status; };
+  r.code = function () { return this.status; };
+  r.message = function () { return this._message || ''; };
+  r.url = function () { return this._url; };
+  r.headers = function () { return this._headers; };
+  r.header = function (n) { return this._headers[String(n).toLowerCase()] || null; };
+  r.cookies = function () { return this._cookies || {}; };
+  r.isSuccessful = function () { return this.status >= 200 && this.status < 300; };
+  r.raw = function () { return this; };
+  r.callTime = function () { return this._callTime || 0; };
+  return r;
 };
 
 // Entity factories installed by Rust after the prelude.

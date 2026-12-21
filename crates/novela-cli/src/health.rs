@@ -812,8 +812,8 @@ pub fn probe_command(args: &[String]) -> Result<(), String> {
         ("toc", "chapterUrl"),
     ] {
         println!(
-            "{which}.{field} rule prefix={:?}",
-            truncate(&engine.rule_text(which, field), 200)
+            "{which}.{field} rule len={}",
+            engine.rule_text(which, field).chars().count()
         );
     }
     let books = engine.search(&keyword, 1).map_err(|e| e.to_string())?;
@@ -828,17 +828,15 @@ pub fn probe_command(args: &[String]) -> Result<(), String> {
     let base = engine.shared.borrow().source.book_source_url.clone();
     match engine.fetch_url_rule(&info.toc_url, &base, "", 1) {
         Ok(resp) => println!(
-            "toc fetch status={} final={} body_len={} prefix={:?}",
+            "toc fetch status={} body_len={}",
             resp.status,
-            resp.url,
-            resp.body.len(),
-            truncate(&resp.body.replace('\n', " "), 240)
+            resp.body.len()
         ),
         Err(e) => println!("toc fetch error={e}"),
     }
     println!(
-        "chapterList rule prefix={:?}",
-        truncate(&engine.rule_text("toc", "chapterList"), 160)
+        "chapterList rule len={}",
+        engine.rule_text("ruleToc", "chapterList").chars().count()
     );
     let chapters = match engine.toc(&info) {
         Ok(chapters) => {
@@ -861,25 +859,19 @@ pub fn probe_command(args: &[String]) -> Result<(), String> {
         match engine.fetch_url_rule(&chapter.url, &base, "", 1) {
             Ok(resp) => {
                 println!(
-                    "chapter fetch status={} final={} body_len={} has_chapter_c={} has_article={} prefix={:?}",
+                    "chapter fetch status={} body_len={} has_chapter_c={} has_article={}",
                     resp.status,
-                    resp.url,
                     resp.body.len(),
                     resp.body.contains("chapter-c"),
-                    resp.body.contains("<article"),
-                    truncate(&resp.body.replace('\n', " "), 240)
+                    resp.body.contains("<article")
                 );
                 let content = novela_engine::shared::Content::Text(resp.body);
                 let rule = engine.rule_text("content", "content");
-                println!("content rule prefix={:?}", truncate(&rule, 160));
+                println!("content rule len={}", rule.chars().count());
                 match novela_engine::rule::eval_string(
                     &engine.js, &content, &resp.url, &rule, false,
                 ) {
-                    Ok(text) => println!(
-                        "content eval len={} prefix={:?}",
-                        text.len(),
-                        truncate(&text.replace('\n', " "), 240)
-                    ),
+                    Ok(text) => println!("content eval len={}", text.len()),
                     Err(e) => println!("content eval error={e}"),
                 }
             }
