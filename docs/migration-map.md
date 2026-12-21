@@ -13,21 +13,23 @@ finished” is not acceptance.
 
 ## Slices
 
-### 0. Foundation and source inspection — in progress
+### 0. Foundation and source inspection — done
 
 - Rust workspace, domain errors, BookSource model, validation, compatibility
   report and CLI.
 - Acceptance: `cargo test --workspace`; CLI inspects the real 56-source set
   without losing unknown fields.
 
-### 1. Source engine CLI
+### 1. Source engine CLI — in progress
 
 - HTTP/cookies/headers/rate limit.
 - CSS and JSON rules, `&&`, `||`, `##`, URL normalisation.
 - QuickJS with measured `java.*`/`Packages.*` compatibility.
 - Five milestones per source: Search → Info → Toc → Content → Explore.
-- Acceptance: representative HTML, JSON, JS-light and JS/crypto sources pass;
-  login/VIP/Cloudflare sources are classified, not marked dead.
+- Acceptance: the current 56-source set is run through all five milestones;
+  every non-pass is classified with evidence as source/rule failure,
+  login/VIP, Cloudflare, dead domain, unsupported host API or engine gap.
+  NVS1 sources are decrypted only from a host-supplied environment key.
 
 ### 2. Android Material 3 spike
 

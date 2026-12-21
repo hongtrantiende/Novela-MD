@@ -1,3 +1,5 @@
+mod health;
+
 use novela_source::BookSource;
 use std::collections::BTreeMap;
 use std::env;
@@ -18,6 +20,9 @@ fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("inspect") => inspect(args.get(2).map(String::as_str)),
+        Some("health") => health::health_command(&args[2..]),
+        Some("health-one") => health::health_one_command(&args[2..]),
+        Some("probe") => health::probe_command(&args[2..]),
         Some("--help" | "-h" | "help") | None => {
             print_help();
             Ok(())
@@ -30,6 +35,11 @@ fn print_help() {
     println!("Novela-MD source tools\n");
     println!("USAGE:");
     println!("  novela inspect <source.json>");
+    println!("  novela health <sources.json> [--only NAME] [--out results.jsonl] [--md REPORT.md] [--timeout SECS] [--jobs N]");
+    println!(
+        "  novela probe <sources.json> --only NAME   (debug one source milestone by milestone)"
+    );
+    println!("\nNVS1 sources need NVS1_KEY_HEX in the local environment (never commit the key).");
     println!("\nThe file may contain one Legado/Novela book source or an array of sources.");
 }
 

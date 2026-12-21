@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/novela-core",
     "crates/novela-source",
+    "crates/novela-engine",
     "crates/novela-cli",
 ]
 

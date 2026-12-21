@@ -23,11 +23,12 @@ Rust core
 ## Crate plan
 
 - `novela-core`: domain types, errors, reading state.
-- `novela-source`: BookSource model, rule parsing and source execution.
-- `novela-js`: QuickJS sandbox plus `java.*`, `source.*` and `Packages.*`
-  compatibility surfaces.
-- `novela-http`: reqwest/rustls, cookie jar, headers, rate limits.
-- `novela-html`: CSS selectors first; XPath after the common path works.
+- `novela-source`: BookSource model and compatibility analysis.
+- `novela-engine`: HTTP/cookies/headers/rate limits, HTML/CSS, JSONPath,
+  XPath-subset and regex rules, QuickJS sandbox plus `java.*`, `source.*`,
+  `cookie.*`, `cache.*` and measured `Packages.*` compatibility, crypto and
+  five-milestone source orchestration. It stays one crate until a real
+  boundary needs splitting.
 - `novela-store`: SQLite schema, migrations, cache and progress.
 - `novela-reader`: chapter pagination/position and content normalisation.
 - `novela-cli`: source inspection and five-milestone source health checks.
@@ -45,6 +46,12 @@ Only crates with real code are added. Empty architecture crates are avoided.
 5. Sandbox source JavaScript by time, memory and request budget. No raw file
    system, process, socket or reflection access.
 6. Never log passwords, tokens, cookies or login info.
+7. `NVS1:` encrypted source fields require a host-supplied `NVS1_KEY_HEX`
+   environment value; the key and decrypted source plaintext are not stored
+   in this public repository or health reports.
+8. `java.evalWebView` is a host capability: Android supplies a real
+   WebView; the CLI supplies a sandboxed QuickJS window/document shim that
+   only covers self-contained scripts and fails loudly for real DOM work.
 
 ## Android shell rules
 

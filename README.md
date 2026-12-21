@@ -25,18 +25,28 @@ See [`docs/architecture.md`](docs/architecture.md) and
 
 ## Current slice
 
-The first committed slice is the Rust workspace foundation:
+The Rust workspace now contains the source-engine slice:
 
 - `novela-core`: shared domain types and error taxonomy.
 - `novela-source`: tolerant Legado/Novela `BookSource` model, unknown-field
   preservation, explore-tab parsing, `{{key}}`/`{{page}}` rendering,
   validation and compatibility analysis.
-- `novela-cli`: inspect one source JSON file or an array of sources.
+- `novela-engine`: HTTP/cookies/headers/rate limits, Legado HTML/CSS,
+  JSONPath, XPath-subset and regex rules, QuickJS with `java.*`, `source.*`,
+  `cookie.*`, `cache.*` and measured `Packages.*` compatibility, plus
+  Search → Info → Toc → Content → Explore orchestration.
+- `novela-cli`: inspect sources and run isolated five-milestone health checks.
 
 ```bash
 cargo test --workspace
 cargo run -p novela-cli -- inspect path/to/sources.json
+cargo run -p novela-cli -- health path/to/sources.json \
+  --out results.jsonl --md REPORT.md --jobs 4
 ```
+
+Encrypted `NVS1:` source fields are decrypted only when the host supplies
+`NVS1_KEY_HEX` through the local environment. The key is never embedded in
+this public repository, printed by the CLI, or written to health reports.
 
 ## Non-goals for the first slices
 

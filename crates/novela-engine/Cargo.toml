@@ -1,0 +1,37 @@
+[package]
+name = "novela-engine"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+novela-core = { path = "../novela-core" }
+novela-source = { path = "../novela-source" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls", "gzip", "brotli", "deflate", "charset", "http2", "socks"] }
+scraper = "0.29"
+ego-tree = "0.11"
+rquickjs = "0.15"
+regex = "1"
+fancy-regex = "0.21"
+encoding_rs = "0.8"
+url = "2"
+percent-encoding = "2"
+base64 = "0.23"
+hex = "0.4"
+md-5 = "0.11"
+sha1 = "0.11"
+sha2 = "0.11"
+hmac = "0.13"
+aes = "0.9"
+des = "0.9"
+cbc = { version = "0.2", features = ["alloc", "block-padding"] }
+ecb = { version = "0.2", features = ["alloc", "block-padding"] }
+aes-gcm = "0.11"
+cipher = "0.5"
+digest = "0.11"
+flate2 = "1"
+uuid = { version = "1", features = ["v4"] }
