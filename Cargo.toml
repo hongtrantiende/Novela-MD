@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/novela-core",
+    "crates/novela-source",
+    "crates/novela-cli",
+]
+
+[workspace.package]
+edition = "2021"
+license = "GPL-3.0-only"
+repository = "https://github.com/hongtrantiende/Novela-MD"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
