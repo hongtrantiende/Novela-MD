@@ -36,8 +36,11 @@ The Rust workspace now contains the source-engine slice:
   `cookie.*`, `cache.*` and measured `Packages.*` compatibility, plus
   Search → Info → Toc → Content → Explore orchestration.
 - `novela-cli`: inspect sources and run isolated five-milestone health checks.
+- `novela-android`: UniFFI bridge returning JSON envelopes with elapsed/profile data.
+- `android/`: Kotlin/Compose Material 3 test APK for Sáng Tác Việt VN/ZH with an authenticated Web Service on port 1122.
 
 ```bash
+scripts/build_android.sh
 cargo test --workspace
 cargo run -p novela-cli -- inspect path/to/sources.json
 cargo run -p novela-cli -- health path/to/sources.json \

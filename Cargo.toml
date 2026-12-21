@@ -5,6 +5,7 @@ members = [
     "crates/novela-source",
     "crates/novela-engine",
     "crates/novela-cli",
+    "crates/novela-android",
 ]
 
 [workspace.package]

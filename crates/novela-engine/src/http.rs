@@ -65,6 +65,7 @@ pub struct HttpSession {
     last_request: Option<Instant>,
     requests_in_window: u32,
     window_start: Option<Instant>,
+    pub profile: Vec<String>,
 }
 
 impl HttpSession {
@@ -83,6 +84,7 @@ impl HttpSession {
             last_request: None,
             requests_in_window: 0,
             window_start: None,
+            profile: Vec::new(),
         })
     }
 
@@ -92,7 +94,10 @@ impl HttpSession {
             match self.window_start {
                 Some(start) if now.duration_since(start) < window => {
                     if self.requests_in_window >= limit {
-                        std::thread::sleep(window - now.duration_since(start));
+                        let wait = window - now.duration_since(start);
+                        self.profile
+                            .push(format!("rate_wait_ms={}", wait.as_millis()));
+                        std::thread::sleep(wait);
                         self.window_start = Some(Instant::now());
                         self.requests_in_window = 0;
                     }
@@ -191,15 +196,45 @@ impl HttpSession {
     pub fn execute(&mut self, mut spec: RequestSpec) -> Result<HttpResponse> {
         let mut attempt = 0;
         loop {
+            let started = Instant::now();
             match self.execute_once(&spec) {
-                Ok(resp) => return Ok(resp),
+                Ok(resp) => {
+                    let safe = Url::parse(&resp.url)
+                        .map(|u| {
+                            format!(
+                                "{}://{}{}",
+                                u.scheme(),
+                                u.host_str().unwrap_or(""),
+                                u.path()
+                            )
+                        })
+                        .unwrap_or_else(|_| "<invalid>".into());
+                    self.profile.push(format!(
+                        "http {} {} status={} bytes={} ms={} attempt={}",
+                        spec.method.to_ascii_uppercase(),
+                        safe,
+                        resp.status,
+                        resp.bytes.len(),
+                        started.elapsed().as_millis(),
+                        attempt
+                    ));
+                    return Ok(resp);
+                }
                 Err(e) if attempt < spec.retry => {
                     attempt += 1;
                     std::thread::sleep(Duration::from_millis(300 * attempt as u64));
                     let _ = &mut spec;
                     let _ = e;
                 }
-                Err(e) => return Err(e),
+                Err(e) => {
+                    self.profile.push(format!(
+                        "http_error ms={} attempt={} error={}",
+                        started.elapsed().as_millis(),
+                        attempt,
+                        e
+                    ));
+                    return Err(e);
+                }
             }
         }
     }

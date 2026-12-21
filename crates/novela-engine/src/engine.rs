@@ -5,13 +5,13 @@ use crate::rule;
 use crate::shared::{Content, Shared};
 use novela_core::{NovelaError, Result};
 use novela_source::BookSource;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Book {
     pub name: String,
     pub author: String,
@@ -24,7 +24,7 @@ pub struct Book {
     pub toc_url: String,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Chapter {
     pub title: String,
     pub url: String,
@@ -60,6 +60,13 @@ impl Engine {
     }
     pub fn logs(&self) -> Vec<String> {
         self.shared.borrow().logs.clone()
+    }
+
+    pub fn profile(&self) -> Vec<String> {
+        let shared = self.shared.borrow();
+        let mut out = shared.http.profile.clone();
+        out.extend(shared.logs.iter().map(|l| format!("js_log {l}")));
+        out
     }
 
     fn init_js_lib(&self) -> Result<()> {
@@ -714,9 +721,19 @@ impl Engine {
                 break;
             }
             pages += 1;
+            let page_started = std::time::Instant::now();
             let resp = self.fetch_url_rule(&url, &base, "", 1)?;
+            let fetch_ms = page_started.elapsed().as_millis();
             let content = Content::Text(resp.body);
+            let rule_started = std::time::Instant::now();
             let text = self.field_result(&rules, "content", &content, &resp.url, false)?;
+            self.shared.borrow_mut().http.profile.push(format!(
+                "content_page={} fetch_ms={} rule_ms={} chars={}",
+                pages,
+                fetch_ms,
+                rule_started.elapsed().as_millis(),
+                text.chars().count()
+            ));
             if !text.is_empty() {
                 parts.push(text);
             }
