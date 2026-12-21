@@ -275,7 +275,15 @@ app_root = app_tree.getroot()
 app_root.set("package", app_id)  # AGP injects this; aapt2 standalone needs it
 app_el = app_root.find("application")
 seen_perms = {p.get(ANDROID + "name") for p in app_root.findall("uses-permission")}
-seen_children = {(c.tag, c.get(ANDROID + "name")) for c in app_el}
+# Honour tools:node="remove" declarations in the app manifest (the v3
+# diagnostic build removes AndroidX Startup + ProfileInstaller from the
+# launch path). The declarations themselves must not reach aapt2.
+removed_children = set()
+for c in list(app_el):
+    if c.get(TOOLS + "node") == "remove":
+        removed_children.add((c.tag, c.get(ANDROID + "name")))
+        app_el.remove(c)
+existing_children = {(c.tag, c.get(ANDROID + "name")): c for c in app_el}
 
 classpath, dex_inputs, res_dirs, packages, jni = [], [], [], [], []
 assets_dir = os.path.join(work, "assets")
@@ -351,12 +359,32 @@ for line in open(deps_file):
                 app_root.append(clean(q))
             lib_app = lib_root.find("application")
             if lib_app is not None:
+                # Merge library <application> attributes the app did not
+                # set (e.g. android:appComponentFactory from androidx.core,
+                # which the old merger silently dropped).
+                for k, v in lib_app.attrib.items():
+                    if k not in app_el.attrib and not k.startswith(TOOLS):
+                        app_el.set(k, v.replace("${applicationId}", app_id))
                 for child_el in lib_app:
                     key = (child_el.tag, child_el.get(ANDROID + "name"))
-                    if key in seen_children:
+                    if key in removed_children:
                         continue
-                    seen_children.add(key)
-                    app_el.append(clean(child_el))
+                    existing = existing_children.get(key)
+                    if existing is not None:
+                        # Same component declared by several AARs (e.g.
+                        # InitializationProvider from emoji2, lifecycle,
+                        # profileinstaller): merge sub-elements such as
+                        # <meta-data>/<intent-filter> instead of dropping
+                        # every declaration after the first.
+                        have = {(s.tag, s.get(ANDROID + "name")) for s in existing}
+                        for sub in child_el:
+                            skey = (sub.tag, sub.get(ANDROID + "name"))
+                            if skey not in have:
+                                existing.append(clean(sub))
+                        continue
+                    cleaned = clean(child_el)
+                    existing_children[key] = cleaned
+                    app_el.append(cleaned)
 
 # App assets last so they win on conflicts.
 app_assets = sys.argv[5]
@@ -409,7 +437,7 @@ EXTRA_PACKAGES="$(paste -sd: "$WORK/packages.txt")"
     --extra-packages "$EXTRA_PACKAGES" \
     --auto-add-overlay --non-final-ids \
     --min-sdk-version 26 --target-sdk-version 34 \
-    --version-code 2 --version-name "0.1.1-test" \
+    --version-code 3 --version-name "0.1.2-test" \
     "$WORK"/flat/*.zip
 
 # R.java for app + library packages.
@@ -441,8 +469,10 @@ rm -rf "$WORK/dex" && mkdir -p "$WORK/dex"
 (cd "$WORK/classes" && "$JAVA_HOME/bin/jar" cf "$WORK/app-classes.jar" .)
 (cd "$WORK/r-classes" && "$JAVA_HOME/bin/jar" cf "$WORK/r.jar" .)
 mapfile -t DEX_INPUTS < "$WORK/dex-inputs.txt"
+# Debug dexing, like AGP assembleDebug: v1/v2 used --release, whose
+# optimizations are one more uncontrolled variable while startup is broken.
 "$JAVA_HOME/bin/java" -Xmx2g -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 \
-    --release --min-api 26 --lib "$ANDROID_JAR" \
+    --debug --min-api 26 --lib "$ANDROID_JAR" \
     --output "$WORK/dex" \
     "$WORK/app-classes.jar" "$WORK/r.jar" "${DEX_INPUTS[@]}"
 
@@ -503,7 +533,10 @@ import sys, zipfile
 z = zipfile.ZipFile(sys.argv[1])
 dex = [n for n in z.namelist() if n.startswith("classes") and n.endswith(".dex")]
 blob = b"".join(z.read(n) for n in dex)
-for cls in (b"Ldev/hongtrantiende/novelamd/MainActivity;",
+for cls in (b"Ldev/hongtrantiende/novelamd/NovelaApplication;",
+            b"Ldev/hongtrantiende/novelamd/DiagnosticActivity;",
+            b"Ldev/hongtrantiende/novelamd/CrashLog;",
+            b"Ldev/hongtrantiende/novelamd/MainActivity;",
             b"Ldev/hongtrantiende/novelamd/EngineClient;",
             b"Lcom/sun/jna/"):
     if cls not in blob:

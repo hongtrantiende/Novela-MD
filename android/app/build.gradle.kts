@@ -10,8 +10,8 @@ android {
         applicationId = "dev.hongtrantiende.novelamd"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.1.1-test"
+        versionCode = 3
+        versionName = "0.1.2-test"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes {

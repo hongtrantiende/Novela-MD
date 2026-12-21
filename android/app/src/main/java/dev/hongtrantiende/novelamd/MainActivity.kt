@@ -45,18 +45,14 @@ private fun AppScreen(webService: WebService) {
     var keyInput by remember { mutableStateOf("") }
     var hasKey by remember { mutableStateOf(false) }
     var keyword by remember { mutableStateOf("tiên hiệp") }
-    var status by remember { mutableStateOf("Đang khởi tạo…") }
+    var status by remember { mutableStateOf("Sẵn sàng. Native engine chỉ nạp khi Search/Explore.") }
     LaunchedEffect(Unit) {
-        // Native load + Keystore read happen off the composition path;
-        // failures are shown in-app instead of crashing on launch.
-        val info = withContext(Dispatchers.IO) {
-            runCatching { EngineClient.info() }
-                .getOrElse { "Native engine lỗi: ${it.message ?: it.javaClass.simpleName}" }
-        }
+        // Do not auto-load JNA/Rust on entry: v2 could die in native code
+        // before any Java exception handler could report it. Keystore read
+        // is the only startup work here and failures stay in-app.
         hasKey = withContext(Dispatchers.IO) {
             runCatching { SecureStore.loadNvs1Key(context).isNotBlank() }.getOrDefault(false)
         }
-        status = info
     }
     var profile by remember { mutableStateOf("") }
     var books by remember { mutableStateOf<List<JSONObject>>(emptyList()) }

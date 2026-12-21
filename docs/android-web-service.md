@@ -5,6 +5,13 @@ The APK bundles only the encrypted Sáng Tác Việt VN/ZH source JSON. The NVS1
 key is entered once in the app and stored encrypted with Android Keystore; it
 is not embedded in the APK or repository.
 
+The v3 test APK opens on a plain-framework diagnostic screen first (no
+Compose, AndroidX Startup, Keystore, JNA, or Rust native code runs until a
+button is pressed). From there, open the Compose UI or test the native
+library explicitly. Uncaught Java/Kotlin crashes are written to
+`Android/data/dev.hongtrantiende.novelamd/files/crash-latest.txt` and shown
+on the diagnostic screen at next launch.
+
 Web Service is off by default. Turning it on in the app starts port 1122 and
 shows a fresh pairing token plus LAN/Tailscale addresses. Every endpoint
 requires `Authorization: Bearer <token>` (or `X-Novela-Token`). There is no
